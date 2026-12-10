@@ -1,4 +1,5 @@
 import json
+from http.client import IncompleteRead
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -70,6 +71,24 @@ class SiteWatcherTests(unittest.TestCase):
         self.assertIn('href="https://status.example/demo"', rendered)
         args['showAppStatus'] = False
         self.assertNotIn('SiteWatcher', template.render(**args))
+
+    def test_truncated_response_clears_snapshot_and_next_poll_recovers(self):
+        provider = SiteWatcher({'url': 'https://status.example/demo',
+                                'domains': {'app': 'app.example'}})
+        provider.status = {'app': {'state': 'available', 'percent': 100, 'samples': 10}}
+        with patch('sitewatcher.urlopen') as request:
+            request.return_value.__enter__.return_value.read.side_effect = IncompleteRead(b'{', 100)
+            provider.update()
+        self.assertEqual(provider.status['app'],
+                         {'state': 'no_recent_data', 'percent': None, 'samples': 0})
+        payload = {'domains': [{'domain': 'app.example', 'current_state': 'available',
+                               'totals': {'successful': 1, 'failed': 0, 'unknown': 0,
+                                          'sample_count': 1, 'success_percent': 100}}]}
+        with patch('sitewatcher.urlopen') as request:
+            request.return_value.__enter__.return_value.read.return_value = json.dumps(payload).encode()
+            provider.update()
+        self.assertEqual(provider.status['app'],
+                         {'state': 'available', 'percent': 100, 'samples': 1})
 
     def test_invalid_urls_are_rejected(self):
         for url in ('http://status.example/demo', 'https://user:pass@status.example/demo',

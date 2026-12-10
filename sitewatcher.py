@@ -1,5 +1,6 @@
 """Optional public SiteWatcher history, independent of Kuma's status border."""
 import json
+from http.client import HTTPException
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, build_opener
 
@@ -62,7 +63,7 @@ class SiteWatcher:
                 if not successful + failed and state != 'paused':
                     state = 'no_recent_data'
                 status[url] = {'state': state, 'percent': percent, 'samples': samples}
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        except (OSError, HTTPException, ValueError, TypeError, KeyError, AttributeError):
             # Replace the snapshot on failure; never retain an old healthy result.
             status = self.unknown()
         self.status = status
