@@ -1,4 +1,5 @@
-<a class="p-2 service-item" href={{ ing.url }} {% if alwaysTargetBlank %} target="_blank" {% endif %}>
+<div class="p-2 service-item">
+<a href="{{ ing.url }}" {% if alwaysTargetBlank %} target="_blank" {% endif %}>
     {% if showAppStatus and ing.uptime_kuma != -1 %}
         {% if uptime_kuma_status[ing] == False %}
             {% set border_color = offlineColor %}
@@ -21,6 +22,17 @@
             {% if showAppUrls %}
                 <h6 class="break-all service-item-url">{{ ing.url }}</h6>
             {% endif %}
+            {% if showAppStatus and ing.url in sitewatcher_status %}
+                {% set history = sitewatcher_status[ing.url] %}
+                <p class="break-all">SiteWatcher current: {{ history.state }}</p>
+                <p>HTTP history (24h): {% if history.percent is not none %}{{ "%.2f"|format(history.percent) }}%{% else %}unknown{% endif %}
+                    · {{ history.samples }} samples</p>
+            {% endif %}
         </div>
     </div>
 </a>
+
+{% if showAppStatus and ing.url in sitewatcher_status %}
+    <a class="p-2" href="{{ sitewatcher_url }}" target="_blank" rel="noopener noreferrer">SiteWatcher status page</a>
+{% endif %}
+</div>

@@ -8,6 +8,7 @@ import global_bookmarks as gb
 from waitress import serve
 
 from uptime_kuma import UptimeKuma
+from sitewatcher import SiteWatcher
 
 load_dotenv()
 
@@ -15,6 +16,7 @@ app: Flask = Flask(__name__)
 
 config = {}
 uk = UptimeKuma()
+sw = SiteWatcher({})
 kube = kube.Kube()
 gb = gb.GlobalBookMarks()
 
@@ -127,7 +129,9 @@ def get_index(subpage=""):
                            ingress_groups=local_ingress_groups,
                            sorted_global_bookmarks_keys=local_sorted_global_bookmarks_keys,
                            global_bookmarks=local_global_bookmarks,
-                           uptime_kuma_status=uk.uptime_kuma_status, backgroundColor=background_color,
+                           uptime_kuma_status=uk.uptime_kuma_status,
+                           sitewatcher_status=sw.status, sitewatcher_url=sw.url,
+                           backgroundColor=background_color,
                            primaryColor=primary_color, accentColor=accent_color,
                            onlineColor=online_color, offlineColor=offline_color)
 
@@ -153,6 +157,12 @@ def uptime_kuma_polling(uptime_kuma_poll_seconds):
     while True:
         uk.update(kube.ingress)
         time.sleep(uptime_kuma_poll_seconds)
+
+
+def sitewatcher_polling():
+    while True:
+        sw.update()
+        time.sleep(60)
 
 
 def ingress_polling(ingress_poll_seconds):
@@ -186,6 +196,9 @@ def parse_config_fixed():
 
 if __name__ == "__main__":
     ukps, ips, ukd, ingd = parse_config_fixed()
+    sw = SiteWatcher(config.get("sitewatcher", {}))
+    if sw.url:
+        threading.Thread(target=sitewatcher_polling, daemon=True).start()
     uk.get_config(config)
     kube.get_config(config)
     parse_config_items()
