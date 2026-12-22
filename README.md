@@ -109,6 +109,37 @@ This are the Setting for connection with Uptime Kuma.
 | username |       The Uptime Kuma username       |   ""    | string |
 | password |       The Uptime Kuma password       |   ""    | string |
 
+#### SiteWatcher (optional)
+
+SiteWatcher can add read-only HTTP history to ingress and custom app tiles without
+changing their Kuma status border. It is disabled unless `sitewatcher.url` is set.
+Add this to your configuration, mapping each exact Horus app URL to a public
+SiteWatcher domain:
+
+```yaml
+sitewatcher:
+  url: https://monitoring.kurkov.dev/demo
+  domains:
+    "https://rutube.ru": rutube.ru
+```
+
+Use a trusted public HTTPS **status page** URL, without a query, fragment or login.
+This is administrator-controlled server-side configuration, not an end-user URL input;
+only configure endpoints you trust Horus to contact. No owner endpoint, token or
+credentials are needed. Redirects are rejected. Horus polls `<page>/data?days=1`
+once a minute with a five-second timeout and keeps the latest snapshot in memory.
+
+The tile labels current state separately from 24-hour HTTP history. The percentage
+uses saved successful/failed HTTP observations, not wall-time SLA; unknown samples
+are included in the sample count but excluded from the percentage denominator.
+No observed outcomes means an unknown percentage, even if unknown samples exist.
+Paused and no-recent-data states stay distinct; a failed fetch, missing domain or
+malformed response clears the previous result to unknown. Historical
+`latest_availability` never determines current health. The public JSON endpoint is
+not a versioned administration API. `showAppStatus: false` hides these labels too.
+
+Run the mocked provider and template tests with `python -m unittest -v`.
+
 #### AppGroup
 
 If you want to add any apps that are not exposed through ingresses or are external to the cluster, you can use the
